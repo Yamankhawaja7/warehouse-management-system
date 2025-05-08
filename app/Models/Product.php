@@ -27,4 +27,8 @@ class Product extends Model
     {
         return $this->belongsToMany(Warehouse::class, 'product_warehouse');
     }
+    public function shelves()
+{
+    return $this->belongsToMany(Shelf::class, 'product_shelf')->withPivot('quantity')->withTimestamps();
+}
 }

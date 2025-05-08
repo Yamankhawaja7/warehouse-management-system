@@ -73,7 +73,10 @@ class User extends Authenticatable implements JWTSubject,MustVerifyEmail
 
 
 
-
+    public function saleInvoices()
+    {
+        return $this->hasMany(SaleInvoice::class);
+    }
 
 
 

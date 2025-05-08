@@ -15,7 +15,7 @@ class AdminController extends Controller
 
 private function authorizeSuperAdmin()
 {
-    $admin = auth('admin')->user(); 
+    $admin = auth('admin')->user();
 
     if (!$admin || $admin->role !== 'SuperAdmin' || !$admin->is_fixed) {
         return abort(403, 'غير مصرح لك بالوصول.');
@@ -40,7 +40,7 @@ public function store(Request $request)
         'email' => 'required|email|unique:admins',
         'phone' => 'required|string|unique:admins',
         'password' => 'required|string|min:6',
-        'role' => ['required', Rule::in(['WarehouseManager', 'ShippingManager'])],
+        'role' => ['required', Rule::in(['WarehouseManager', 'ShippingManager','SalesManeger'])],
     ]);
 
     $admin = Admin::create([

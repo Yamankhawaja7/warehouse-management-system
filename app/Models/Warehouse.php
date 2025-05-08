@@ -19,7 +19,9 @@ class Warehouse extends Model
     {
         return $this->belongsToMany(Product::class, 'product_warehouse');
     }
-
+    public function zones() {
+        return $this->hasMany(Zone::class);
+    }
 
 
 

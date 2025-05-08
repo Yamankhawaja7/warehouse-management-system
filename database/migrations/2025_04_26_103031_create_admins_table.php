@@ -19,9 +19,9 @@ return new class extends Migration
             $table->string('profile_image')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['SuperAdmin', 'WarehouseManager', 'ShippingManager'])->default('WarehouseManager');
+            $table->enum('role', ['SuperAdmin', 'WarehouseManager', 'ShippingManager','SalesManager'])->default('WarehouseManager');
             $table->boolean('status')->default(true);
-            $table->boolean('is_fixed')->default(false); 
+            $table->boolean('is_fixed')->default(false);
 
             $table->rememberToken();
             $table->timestamps();
