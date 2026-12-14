@@ -1,61 +1,85 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Warehouse Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A REST API built with **Laravel 12** for managing warehouses, storage locations, products and sales, with separate JWT authentication for customers and staff.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Role | What it can do |
+|---|---|
+| **Customer** | Register and log in, edit profile and password, browse warehouses, categories and products, add to cart, check out, view own invoices, export an invoice to Excel |
+| **Warehouse Manager** | Manage warehouses, categories, products (with stock per warehouse), zones and shelves; place products on shelves and find where a product is stored |
+| **Sales Manager** | View customers and their invoices, create and delete invoices, update invoice status, apply discounts (see the note below) |
+| **Super Admin** | Create, update and remove staff accounts |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+> **Note:** the Sales Manager role is currently spelled two different ways in the code (`SalesManeger` / `SalesManager`), so these accounts cannot be created through the API until that is fixed.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Data model
 
-## Learning Laravel
+Stock is tracked at two levels:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Per warehouse:** `product_warehouse.stock`
+- **Per shelf:** `Warehouse → Zone → Shelf`, with the quantity stored in `product_shelf`
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+Checkout turns the cart into a sale invoice with its items inside a database transaction.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Tech stack
 
-## Laravel Sponsors
+- PHP 8.2+, Laravel 12
+- JWT authentication (`php-open-source-saver/jwt-auth`), two guards: `api` and `admin`
+- PhpSpreadsheet for Excel export
+- SQLite by default
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Getting started
 
-### Premium Partners
+```bash
+git clone https://github.com/Yamankhawaja7/warehouse-management-system.git
+cd warehouse-management-system
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development/)**
-- **[Active Logic](https://activelogic.com)**
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan jwt:secret
 
-## Contributing
+touch database/database.sqlite
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+The API is served at `http://127.0.0.1:8000/api`.
 
-## Code of Conduct
+The seeder creates a Super Admin account for local development. Its credentials are in [`database/seeders/SuperAdminSeeder.php`](database/seeders/SuperAdminSeeder.php); change them before any real use.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Main endpoints
 
-## Security Vulnerabilities
+Protected routes expect the header `Authorization: Bearer <token>`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Customer
 
-## License
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Account and session |
+| GET | `/api/auth/profile` | Current user |
+| PUT | `/api/profile`, `/api/profile/password` | Update profile or password |
+| GET | `/api/warehouse`, `/api/category`, `/api/product` | Browse (add `/{id}` for one item) |
+| POST | `/api/cart/add` | Add a product to the cart |
+| GET | `/api/cart` | View the cart |
+| POST | `/api/checkout` | Create an invoice from the cart |
+| GET | `/api/invoices` | Own invoices |
+| GET | `/api/sales/invoice/{id}/export` | Download an invoice as Excel |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Staff
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/admin/login`, `/api/admin/logout` | Staff session |
+| GET | `/api/admin/me` | Current staff member |
+| GET, POST, PUT, DELETE | `/api/admin/admins` | Staff accounts (Super Admin) |
+| POST, PUT, DELETE | `/api/admin/warehouse`, `/api/admin/category`, `/api/admin/product` | Catalogue (Warehouse Manager) |
+| GET, POST, PUT, DELETE | `/api/admin/zones`, `/api/admin/shelves` | Storage locations (Warehouse Manager) |
+| POST | `/api/admin/inventory/place` | Place a product on a shelf |
+| GET | `/api/admin/inventory/shelf/{shelfId}/products` | Products on a shelf |
+| GET | `/api/admin/inventory/product/{productId}/locations` | Where a product is stored |
+| GET | `/api/sales/customers` | Customers with invoices (Sales Manager) |
+| POST, GET, DELETE | `/api/sales/invoice` (add `/{id}` for GET and DELETE) | Create, show or delete an invoice (Sales Manager) |
+| PUT | `/api/sales/invoice/{id}/status`, `/api/sales/invoice/{id}/discount` | Update status or apply a discount |
